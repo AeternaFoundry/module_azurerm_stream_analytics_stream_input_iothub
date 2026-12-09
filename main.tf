@@ -20,5 +20,15 @@ resource "azurerm_stream_analytics_stream_input_iothub" "stream_analytics_stream
     field_delimiter = each.value.serialization.field_delimiter
     type            = each.value.serialization.type
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

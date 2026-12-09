@@ -7,15 +7,21 @@ Required:
     - iothub_namespace
     - name
     - resource_group_name
-    - shared_access_policy_key
-    - shared_access_policy_key_key_vault_id (optional, alternative to shared_access_policy_key)
-    - shared_access_policy_key_key_vault_secret_name (optional, alternative to shared_access_policy_key)
+    - shared_access_policy_key (or both of the two fields below)
+    - shared_access_policy_key_key_vault_id (with shared_access_policy_key_key_vault_secret_name, reads shared_access_policy_key from Key Vault instead)
+    - shared_access_policy_key_key_vault_secret_name (with shared_access_policy_key_key_vault_id, reads shared_access_policy_key from Key Vault instead)
     - shared_access_policy_name
     - stream_analytics_job_name
     - serialization (block):
         - encoding (optional)
         - field_delimiter (optional)
         - type (required)
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -24,7 +30,7 @@ EOT
     iothub_namespace                               = string
     name                                           = string
     resource_group_name                            = string
-    shared_access_policy_key                       = string
+    shared_access_policy_key                       = optional(string)
     shared_access_policy_key_key_vault_id          = optional(string)
     shared_access_policy_key_key_vault_secret_name = optional(string)
     shared_access_policy_name                      = string
@@ -34,7 +40,21 @@ EOT
       field_delimiter = optional(string)
       type            = string
     })
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_iothubs : (
+        v.shared_access_policy_key != null || (v.shared_access_policy_key_key_vault_id != null && v.shared_access_policy_key_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set shared_access_policy_key, or both shared_access_policy_key_key_vault_id and shared_access_policy_key_key_vault_secret_name"
+  }
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_iothubs : (
@@ -110,7 +130,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_iothubs : (
-        length(v.shared_access_policy_key) > 0
+        v.shared_access_policy_key == null || (length(v.shared_access_policy_key) > 0)
       )
     ])
     error_message = "must not be empty"
