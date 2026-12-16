@@ -58,6 +58,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.stream_analytics_stream_input_iothubs : (
+        (v.shared_access_policy_key_key_vault_id == null) == (v.shared_access_policy_key_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both shared_access_policy_key_key_vault_id and shared_access_policy_key_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.stream_analytics_stream_input_iothubs : (
         length(v.name) > 0
       )
     ])
@@ -149,7 +157,7 @@ EOT
         contains(["Avro", "Csv", "Json"], v.serialization.type)
       )
     ])
-    error_message = "must be one of: Avro, Csv, Json"
+    error_message = "must be one of: \"Avro\", \"Csv\", \"Json\""
   }
   validation {
     condition = alltrue([
@@ -157,7 +165,7 @@ EOT
         v.serialization.field_delimiter == null || (contains([" ", ",", "\t", "|", ";"], v.serialization.field_delimiter))
       )
     ])
-    error_message = "must be one of:  , ,, 	, |, ;"
+    error_message = "must be one of: \" \", \",\", \"\\t\", \"|\", \";\""
   }
   validation {
     condition = alltrue([
@@ -165,7 +173,7 @@ EOT
         v.serialization.encoding == null || (contains(["UTF8"], v.serialization.encoding))
       )
     ])
-    error_message = "must be one of: UTF8"
+    error_message = "must be one of: \"UTF8\""
   }
 }
 
